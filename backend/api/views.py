@@ -1,0 +1,42 @@
+from django.shortcuts import render
+from django.http import HttpResponse, JsonResponse
+from rest_framework.parsers import JSONParser
+from django.views.decorators.csrf import csrf_exempt
+from .models import Location,Ticket, Profile
+from .serializers import LocationSerializer,TicketSerializer, ProfileSerializer
+from django.contrib.auth.models import User
+
+@csrf_exempt
+def location_list(request):
+    if request.method=="GET":
+        locations=Location.objects.all()
+        serializer=LocationSerializer(locations,many=True)
+        return JsonResponse(serializer.data, safe=False)
+    
+    elif request.method=="POST":
+        data=JSONParser().parse(request)
+        serializer=LocationSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return JsonResponse(serializer.data, status=201)
+        return JsonResponse(serializer.errors, status=400)
+    
+
+@csrf_exempt
+def profile(request):
+    if request.method=="GET":
+        if request.user.is_authenticated:
+            profile=Profile.objects.filter(user=request.user)
+            serializer=ProfileSerializer(profile)
+            return JsonResponse(serializer.data)
+        else:
+            return JsonResponse({"error":"Not logged in"}, status=400)
+
+    if request.method=="POST":
+        data=JSONParser().parse(request)
+        print(data)
+        serializer=ProfileSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return JsonResponse(serializer.data,status=201)
+        return JsonResponse(serializer.errors, status=400)
