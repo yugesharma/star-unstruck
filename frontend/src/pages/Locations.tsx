@@ -11,13 +11,23 @@ const Locations=()=> {
     useEffect(()=> {
         const getLocation=async() => {
         const res=await api.get('/locations/')
+        setLocationList(res.data)
         console.log(res)
         }
         getLocation();
+        
     },[])
 
     return <>
         <h2>Locations</h2>
+       
+            {locationList.map((loc)=>(
+                <>
+                <h3>Title: {loc.name}</h3>
+                <p>Type: {loc.type}</p>
+                </>
+            ))}
+       
     </>
 }
 

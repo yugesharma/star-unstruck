@@ -8,6 +8,10 @@ class UserSerializer(serializers.ModelSerializer):
         fields=["id","username","email","password"]
         extra_kwargs={"password":{"write_only":True}}
 
+class LoginSerializer(serializers.Serializer):
+    username=serializers.CharField()
+    password=serializers.CharField()    
+
 class ProfileSerializer(serializers.ModelSerializer):
     user=UserSerializer()
     class Meta:
@@ -29,4 +33,4 @@ class TicketSerializer(serializers.ModelSerializer):
     class Meta:
         model=Ticket
         fields=['id','dep','arr','dateOfDep','traveler']
-        extra_kwargs={"author":{"read_only":True}}
+        extra_kwargs={"traveler":{"read_only":True}}

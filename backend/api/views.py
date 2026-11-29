@@ -3,8 +3,10 @@ from django.http import HttpResponse, JsonResponse
 from rest_framework.parsers import JSONParser
 from django.views.decorators.csrf import csrf_exempt
 from .models import Location,Ticket, Profile
-from .serializers import LocationSerializer,TicketSerializer, ProfileSerializer
+from .serializers import LocationSerializer,TicketSerializer, ProfileSerializer, UserSerializer, LoginSerializer
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.sessions.models import Session
 
 @csrf_exempt
 def location_list(request):
@@ -20,7 +22,6 @@ def location_list(request):
             serializer.save()
             return JsonResponse(serializer.data, status=201)
         return JsonResponse(serializer.errors, status=400)
-    
 
 @csrf_exempt
 def profile(request):
@@ -40,3 +41,35 @@ def profile(request):
             serializer.save()
             return JsonResponse(serializer.data,status=201)
         return JsonResponse(serializer.errors, status=400)
+
+@csrf_exempt
+def userLogin(request):
+    data=JSONParser().parse(request)
+    serializer=LoginSerializer(data=data)
+    if serializer.is_valid():
+        user=authenticate(request,username=serializer.validated_data['username'],password=serializer.validated_data['password'])
+
+        if user is not None:
+            login(request,user)
+            userSerializer=UserSerializer
+            return JsonResponse(userSerializer(request.user).data,status=200)
+        else:
+            return JsonResponse({"error":"Incorrect credentials"}, status=401)
+
+    return JsonResponse(serializer.errors, status=400)
+
+def userLogout(request):
+    if request.method=="POST":
+        if request.user.is_authenticated:
+            logout(request)
+            return JsonResponse({'alert':"Logged out"},status=200)
+        return JsonResponse({'alert':"User not logged in"},status=200)
+    else:
+        return JsonResponse({'error':"Invalid request"},status=405)
+
+def me(request):
+    if request.user.is_authenticated:
+        serializer=UserSerializer
+        return JsonResponse(serializer(request.user).data)
+    else:
+        return JsonResponse({"error":"Logged out"}, status=401)
