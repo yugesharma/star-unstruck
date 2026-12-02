@@ -7,6 +7,7 @@ from .serializers import LocationSerializer,TicketSerializer, ProfileSerializer,
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.sessions.models import Session
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 @csrf_exempt
 def location_list(request):
@@ -23,7 +24,6 @@ def location_list(request):
             return JsonResponse(serializer.data, status=201)
         return JsonResponse(serializer.errors, status=400)
 
-@csrf_exempt
 def profile(request):
     if request.method=="GET":
         if request.user.is_authenticated:
@@ -42,7 +42,6 @@ def profile(request):
             return JsonResponse(serializer.data,status=201)
         return JsonResponse(serializer.errors, status=400)
 
-@csrf_exempt
 def userLogin(request):
     data=JSONParser().parse(request)
     serializer=LoginSerializer(data=data)
@@ -52,7 +51,7 @@ def userLogin(request):
         if user is not None:
             login(request,user)
             userSerializer=UserSerializer
-            return JsonResponse(userSerializer(request.user).data,status=200)
+            return JsonResponse({'user':userSerializer(request.user).data},status=200)
         else:
             return JsonResponse({"error":"Incorrect credentials"}, status=401)
 
@@ -67,9 +66,10 @@ def userLogout(request):
     else:
         return JsonResponse({'error':"Invalid request"},status=405)
 
+@ensure_csrf_cookie
 def me(request):
     if request.user.is_authenticated:
         serializer=UserSerializer
-        return JsonResponse(serializer(request.user).data)
+        return JsonResponse({"user":serializer(request.user).data})
     else:
-        return JsonResponse({"error":"Logged out"}, status=401)
+        return JsonResponse({"user":None}, status=200)
